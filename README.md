@@ -1,44 +1,63 @@
-# Hotel Booking Management System
+# Hotel booking cancellations
 
-This project aims to revolutionize booking management in the hotel industry by leveraging machine learning techniques and exploratory data analysis (EDA) on hotel booking data. By utilizing automatic EDA tools like DataExplorer, explore, and SmartEDA, the project seeks to make data-driven decisions that minimize cancellations, increase booking success rates, and optimize resource management.
+An R project that looks at why hotel bookings are cancelled, and predicts which ones will be. It uses 119,390 bookings from a city hotel and a resort hotel, with arrivals between July 2015 and August 2017.
 
-## Table of Contents
-- [Aim and Objectives](#aim-and-objectives)
-- [Problem Statement](#problem-statement)
-- [Literature Review](#literature-review)
-- [Survey of R Packages for EDA](#survey-of-r-packages-for-eda)
-- [Case Study: Predictive Analysis for Hotel Booking Cancellations](#case-study-predictive-analysis-for-hotel-booking-cancellations)
-- [Conclusions](#conclusions)
-- [References](#references)
-- [Appendices](#appendices)
+**Result:** of the 20% of bookings the model rates most risky, 66% were cancelled, compared with 35% of all bookings tested.
 
-## Aim and Objectives
+## What the data shows
 
-This project aims to:
-1. Conduct an exhaustive exploratory data analysis (EDA) to understand hotel booking datasets' characteristics, trends, and patterns.
-2. Develop and employ machine learning models to predict the status of upcoming hotel reservations while considering cancellation-prone factors.
-3. Provide a predictive model-based decision support system for data-driven booking management decisions.
-4. Implement techniques to enhance booking management by offering tailored incentives to potential cancellations, thereby increasing booking retention.
-5. Analyze booking trends to optimize resource allocation in hotels for efficient operations.
+![Bar chart of cancellation rate by lead time, rising from 8.4% for bookings made up to a week ahead to 39.7% for over 180 days](images/cancellations_by_lead_time.png)
 
-## Problem Statement
+- **Booking early:** 40% of bookings made over 180 days ahead are cancelled, compared with 8% of those made in the last week.
+- **Booking channel:** 35% of online travel agent bookings are cancelled, compared with 15% of direct bookings.
+- **Special requests:** 33% of bookings with no requests are cancelled, compared with 21% of those with two.
+- **Hotel type:** the city hotel loses 30% of its bookings, and the resort hotel 24%.
 
-The hotel industry faces challenges in minimizing reservation cancellations, leading to revenue loss and inefficient resource utilization. The lack of a systematic approach to predict cancellations impedes the industry's ability to customize offers proactively and allocate resources effectively.
+## Model results
 
-## Literature Review
+The models learn from arrivals up to 2 May 2017 and are tested on the 17,387 bookings after that, as a hotel would use them.
 
-The project leverages machine learning and EDA techniques to optimize hotel booking management. It aims to develop forecasting models for accurately predicting the probability of reservation cancellations, facilitating informed decision-making in booking strategies.
+| Model | Accuracy | Precision | Recall | F1 | AUC |
+|---|---|---|---|---|---|
+| Baseline: always "kept" | 0.652 | – | – | – | 0.500 |
+| Logistic regression | **0.725** | **0.656** | **0.437** | **0.524** | 0.742 |
+| Random forest | 0.716 | 0.642 | 0.415 | 0.504 | 0.724 |
+| XGBoost | 0.716 | 0.641 | 0.420 | 0.507 | **0.751** |
 
-## Survey of R Packages for EDA
+The models are close. Logistic regression is slightly more accurate, while XGBoost is slightly better at ranking bookings by risk. Both miss over half of cancellations at the standard 50% cut-off, so they are better for deciding who to contact first than for predicting each booking.
 
-The project compares and evaluates three popular R packages for exploratory data analysis: DataExplorer, explore, and SmartEDA. Each package offers unique features and benefits tailored to different user preferences and project requirements.
+## A mistake I fixed
 
-## Case Study: Predictive Analysis for Hotel Booking Cancellations
+My original coursework reported over 99% accuracy. That was target leakage: the data includes `reservation_status`, which says whether the booking was cancelled. The model had been given the answer.
 
-The project's predictive analysis focuses on creating a robust prediction model for anticipating hotel reservation cancellations. By utilizing a large dataset and employing feature selection techniques, the project achieves high accuracy and reliability in cancellation predictions.
+This version only uses what is known when a booking is made. It also leaves out parking spaces, which are only recorded for guests who arrive, and removes repeated rows that could appear in both the training and test data.
 
-## Conclusions
+## Run it
 
-The project provides actionable data-driven strategies for hotel booking management, including tailored offers, resource optimization, non-refundable booking strategies, and personalized marketing campaigns. These strategies aim to improve booking retention and operational efficiency in the hotel industry.
+You need R 4.1 or later. Install the packages:
 
+```r
+install.packages(c("dplyr", "ggplot2", "pROC", "randomForest", "xgboost"))
+```
 
+The script was tested with xgboost 1.7.7. Then run the analysis from the project folder:
+
+```bash
+Rscript analysis.R
+```
+
+| File | What it does |
+|---|---|
+| `analysis.R` | Cleans the data, explores it, and trains and compares the models. Takes about a minute. |
+| `eda_reports.R` | Creates automatic reports with DataExplorer, SmartEDA and explore, to compare the three packages. Uses a sample of 2,000 bookings and takes a few minutes. |
+| `data/hotel_bookings.csv` | The booking data |
+
+## Limitations
+
+- Two hotels over two years may not represent other hotels.
+- Special requests and room price may have changed after booking, and the data only has their final values.
+- 32,000 repeated rows were removed. Some may have been real group bookings.
+
+## Data and licence
+
+The data comes from *Hotel booking demand datasets* by Antonio, de Almeida and Nunes, published in [Data in Brief (2019)](https://doi.org/10.1016/j.dib.2018.11.126). This project uses a cleaned version from Kaggle. The code is available under the [MIT licence](LICENSE).
